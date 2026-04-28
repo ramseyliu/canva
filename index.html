@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Canvaspace 室内设计台</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="welcome-screen" class="welcome-screen">
+      <div class="welcome-panel">
+        <div class="brand">Canvaspace</div>
+        <h1>所画即所得的室内设计工作台</h1>
+        <p>左侧精确绘制 2D 户型，右侧实时预览 3D 空间。无需注册，直接开始。</p>
+        <div class="welcome-actions">
+          <button class="welcome-button" data-action="new">画一个新户型</button>
+          <button class="welcome-button is-primary" data-action="sample">使用示例户型</button>
+          <button class="welcome-button" data-action="import">导入 DXF 文件</button>
+        </div>
+        <div class="welcome-footnote">3 秒无操作后会自动高亮示例户型</div>
+      </div>
+    </div>
+
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand brand-inline">Canvaspace</div>
+        <button class="topbar-button" id="undo-btn" type="button" aria-label="撤销">撤销</button>
+        <button class="topbar-button" id="redo-btn" type="button" aria-label="重做">重做</button>
+        <button class="topbar-button" id="fit-view-btn">适配视图</button>
+        <button class="topbar-button" id="reset-camera-btn">重置视角</button>
+        <button class="topbar-button" id="cad-import-btn">导入 DXF</button>
+      </div>
+      <div class="topbar-center" id="status-banner">点击画布开始画第一面墙</div>
+      <div class="topbar-right">
+        <button class="topbar-button" id="plans-btn">方案</button>
+        <button class="topbar-button" id="import-room-btn">打开 .room.json</button>
+        <button class="topbar-button" id="export-room-btn">导出 .room.json</button>
+        <button class="topbar-button" id="export-btn">导出 PNG</button>
+        <button class="topbar-button" id="save-plan-btn">保存方案</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="editor-panel">
+        <div class="panel-toolbar">
+          <button class="tool-button" data-tool="wall">画墙</button>
+          <button class="tool-button" data-tool="beam">画梁</button>
+          <button class="tool-button" data-tool="select">选择</button>
+          <button class="tool-button is-active" data-tool="pan">抓手</button>
+          <button class="tool-button" data-tool="delete">删除</button>
+          <button class="tool-button" data-tool="opening">开口</button>
+          <button class="tool-button" data-tool="measure">测量</button>
+          <button class="tool-button" data-tool="floorZone">地板区</button>
+        </div>
+        <div id="editor-2d" class="editor-canvas"></div>
+        <div id="wall-drawing-actions" class="editor-actions hidden" aria-live="polite">
+          <div class="editor-actions-copy">墙体绘制中</div>
+          <div class="editor-actions-row">
+            <button class="overlay-button" id="finish-wall-btn" type="button">完成</button>
+            <button class="overlay-button" id="cancel-wall-btn" type="button">取消</button>
+          </div>
+        </div>
+        <div id="floor-zone-drawing-actions" class="editor-actions hidden" aria-live="polite">
+          <div class="editor-actions-copy">地板区绘制中</div>
+          <div class="editor-actions-row">
+            <button class="overlay-button" id="finish-floor-zone-btn" type="button">完成</button>
+            <button class="overlay-button" id="cancel-floor-zone-btn" type="button">取消</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="viewer-panel">
+        <div id="viewer-3d" class="viewer-canvas"></div>
+        <div class="viewer-overlay top-right">
+          <button class="overlay-button hidden" id="roam-exit-btn">退出漫游</button>
+          <button class="overlay-button" id="camera-home-btn">重置视角</button>
+        </div>
+        <div class="viewer-overlay bottom-center hidden" id="material-dock">
+          <div class="dock-header">
+            <span id="material-title">墙面材质</span>
+            <button class="link-button hidden" id="apply-all-btn">应用到全部</button>
+          </div>
+          <div class="material-presets" id="material-presets"></div>
+          <div class="material-advanced hidden" id="material-advanced">
+            <div class="advanced-title">高级</div>
+            <div class="advanced-grid">
+              <label class="advanced-field">
+                <span>颜色</span>
+                <input id="material-color-input" type="color" value="#d8cfbe" />
+              </label>
+              <label class="advanced-field">
+                <span>粗糙度</span>
+                <input id="material-roughness-input" type="range" min="0" max="1" step="0.01" value="0.9" />
+              </label>
+              <label class="advanced-field">
+                <span>金属感</span>
+                <input id="material-metallic-input" type="range" min="0" max="1" step="0.01" value="0.02" />
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="viewer-overlay bottom-wide hidden" id="furniture-dock">
+          <div class="dock-header">
+            <span>家具库</span>
+            <span class="dock-caption">点击卡片后，在 3D 视口中落点放置</span>
+          </div>
+          <div class="furniture-categories" id="furniture-categories"></div>
+          <div class="furniture-grid" id="furniture-grid"></div>
+        </div>
+      </section>
+
+      <aside class="sidebar-panel">
+        <div class="sidebar-card">
+          <div class="sidebar-title">属性</div>
+          <div id="selection-panel" class="property-panel">
+            <div class="property-empty">选中一面墙可调整厚度</div>
+          </div>
+        </div>
+        <div class="sidebar-card">
+          <div class="sidebar-title">灯光</div>
+          <div class="preset-grid">
+            <button class="preset-button" data-light-preset="ambient">无主灯氛围</button>
+            <button class="preset-button" data-light-preset="daylight">自然光</button>
+            <button class="preset-button" data-light-preset="spots">筒灯阵列</button>
+            <button class="preset-button" data-light-preset="custom">自定义</button>
+          </div>
+          <button class="preset-button wide-button" id="add-light-btn">+ 添加灯光</button>
+          <div id="light-panel" class="property-panel">
+            <div class="property-empty">切换到自定义后可添加点光源或射灯。</div>
+          </div>
+        </div>
+        <div class="sidebar-card">
+          <div class="sidebar-title">家具</div>
+          <div class="preset-grid compact-grid">
+            <button class="preset-button wide-button" id="toggle-furniture-btn">打开家具库</button>
+          </div>
+          <div id="furniture-panel" class="property-panel">
+            <div class="property-empty">放置家具后可在 3D 中移动、旋转或删除。</div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <div class="toast-layer" id="toast-layer"></div>
+    <div class="tooltip-bubble hidden" id="guided-tooltip">试试点击右边的墙换个颜色</div>
+    <input id="cad-import-input" class="visually-hidden-file-input" type="file" accept=".dxf" />
+    <input id="room-import-input" class="visually-hidden-file-input" type="file" accept=".room.json,.json,application/json" />
+    <div class="modal-backdrop hidden" id="cad-import-modal">
+      <div class="modal-panel cad-import-modal-panel" role="dialog" aria-modal="true" aria-labelledby="cad-import-title">
+        <div class="modal-header">
+          <div>
+            <div class="cad-import-step-label" id="cad-import-step-label">步骤 1 · 上传 DXF</div>
+            <div id="cad-import-title">导入 DXF 文件</div>
+          </div>
+          <button class="overlay-button" id="cad-import-close-btn">关闭</button>
+        </div>
+        <div class="cad-import-body" id="cad-import-body"></div>
+        <div class="cad-import-actions" id="cad-import-actions"></div>
+      </div>
+    </div>
+    <div class="modal-backdrop hidden" id="plans-modal">
+      <div class="modal-panel">
+        <div class="modal-header">
+          <div>方案列表</div>
+          <button class="overlay-button" id="close-plans-btn">关闭</button>
+        </div>
+        <div class="plan-list" id="plan-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./node_modules/konva/konva.min.js"></script>
+  <script src="./node_modules/babylonjs/babylon.js"></script>
+  <script src="./node_modules/babylonjs-materials/babylonjs.materials.min.js"></script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
